@@ -3,17 +3,52 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>創成D シフト管理システム</title>
 </head>
 <body>
     <h1>創成D シフト管理システム</h1>
-
     <p>LINEログイン試作版</p>
 
     <hr>
 
-    <h2>動作確認</h2>
-    <p>Webページの表示に成功しました！</p>
+    <h2>LINEアカウント情報</h2>
+    <p id="status">LINEとの接続を確認しています...</p>
+    <p id="name"></p>
 
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+    <script>
+        const LIFF_ID = "2012760638-xSHVKwAO";
+
+        async function main() {
+            try {
+                await liff.init({
+                    liffId: LIFF_ID
+                });
+
+                if (!liff.isLoggedIn()) {
+                    liff.login();
+                    return;
+                }
+
+                const profile = await liff.getProfile();
+
+                document.getElementById("status").textContent =
+                    "LINEログインに成功しました！";
+
+                document.getElementById("name").textContent =
+                    "表示名：" + profile.displayName;
+
+            } catch (error) {
+                document.getElementById("status").textContent =
+                    "エラーが発生しました：" + error.message;
+
+                console.error(error);
+            }
+        }
+
+        main();
+    </script>
 </body>
 </html>
