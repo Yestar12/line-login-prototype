@@ -4,42 +4,116 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>創成D シフト管理システム</title>
-  <!-- STEP1: LIFF SDKの読み込み -->
+  <!-- STEP1: LIFF SDKの読み込み（今までと同じ） -->
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 16px; }
+    .box { border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin-top: 12px; }
+    input, button { font-size: 16px; padding: 8px; margin-top: 8px; }
+    .hidden { display: none; }
+    .error { color: #c00; }
+  </style>
 </head>
 <body>
   <h1>創成D シフト管理システム</h1>
-  <p>LINEログイン試作版</p>
-  <hr>
-
-  <h2>LINEアカウント情報</h2>
+  <p>LINE自動ログイン試作版</p>
   <p id="status">読み込み中...</p>
-  <p>表示名：<span id="displayName"></span></p>
-  <p>LINEユーザーID：<span id="userId"></span></p>
+
+  <!-- 画面A：初回だけ出る「紐付け画面」 -->
+  <div id="linkScreen" class="box hidden">
+    <h2>はじめに：アカウントの紐付け</h2>
+    <p><span id="linkName"></span> さん、管理者から受け取った招待コードを入力してください。</p>
+    <input id="codeInput" placeholder="例：A001">
+    <br>
+    <button id="linkButton">紐付ける</button>
+    <p id="linkError" class="error"></p>
+  </div>
+
+  <!-- 画面B：紐付け済みなら出る「アプリ画面」 -->
+  <div id="appScreen" class="box hidden">
+    <h2>ようこそ、<span id="employeeName"></span> さん</h2>
+    <p>従業員ID：<span id="employeeId"></span></p>
+    <p>LINE表示名：<span id="displayName"></span></p>
+    <p>（ここに今後、シフト希望の提出・抽選結果などの画面が入ります）</p>
+    <button id="unlinkButton">紐付けを解除する（テスト用）</button>
+  </div>
 
   <script>
     const LIFF_ID = "2012760638-xSHVKwAO";
 
+    // ★試作用の従業員リスト（本来はDBにあるデータ）
+    //   招待コード → 従業員情報 の対応表です。自由に書き換えてOK。
+    const EMPLOYEES = {
+      "A001": { id: "E001", name: "山田 太郎" },
+      "A002": { id: "E002", name: "佐藤 花子" },
+      "A003": { id: "E003", name: "鈴木 一郎" }
+    };
+
+    // 紐付け結果を保存する場所の名前（スマホ内のlocalStorageに保存）
+    function storageKey(userId) {
+      return "link_" + userId;
+    }
+
+    // 画面Bを表示する
+    function showApp(employee, profile) {
+      document.getElementById("linkScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+      document.getElementById("status").textContent = "自動ログインしました！";
+      document.getElementById("employeeName").textContent = employee.name;
+      document.getElementById("employeeId").textContent = employee.id;
+      document.getElementById("displayName").textContent = profile.displayName;
+    }
+
+    // 画面Aを表示する
+    function showLink(profile) {
+      document.getElementById("appScreen").classList.add("hidden");
+      document.getElementById("linkScreen").classList.remove("hidden");
+      document.getElementById("status").textContent = "LINEログイン成功。初回のみ紐付けが必要です。";
+      document.getElementById("linkName").textContent = profile.displayName;
+    }
+
     async function main() {
       try {
-        // STEP2: LIFFの初期化
+        // STEP2〜4: LIFF初期化と未ログイン時のログイン（今までと同じ）
         await liff.init({ liffId: LIFF_ID });
-
-        // STEP3・4: 未ログインならログイン画面へ
         if (!liff.isLoggedIn()) {
           liff.login();
           return;
         }
 
-        // STEP5: プロフィール取得
+        // STEP5: プロフィール取得（今までと同じ）
         const profile = await liff.getProfile();
 
-        // STEP6: 画面に表示
-        document.getElementById("status").textContent = "LINEログインに成功しました！";
-        document.getElementById("displayName").textContent = profile.displayName;
-        document.getElementById("userId").textContent = profile.userId;
+        // STEP6（新規）: このuserIdがすでに紐付いているか調べる
+        const saved = localStorage.getItem(storageKey(profile.userId));
+        if (saved) {
+          // 紐付け済み → そのままアプリ画面へ（自動ログイン）
+          showApp(JSON.parse(saved), profile);
+        } else {
+          // 未紐付け → 招待コード入力画面へ
+          showLink(profile);
+        }
+
+        // STEP7（新規）: 「紐付ける」ボタンの処理
+        document.getElementById("linkButton").onclick = () => {
+          const code = document.getElementById("codeInput").value.trim().toUpperCase();
+          const employee = EMPLOYEES[code];
+          if (!employee) {
+            document.getElementById("linkError").textContent = "招待コードが見つかりません。";
+            return;
+          }
+          localStorage.setItem(storageKey(profile.userId), JSON.stringify(employee));
+          showApp(employee, profile);
+        };
+
+        // テスト用：紐付け解除して初回状態に戻す
+        document.getElementById("unlinkButton").onclick = () => {
+          localStorage.removeItem(storageKey(profile.userId));
+          document.getElementById("codeInput").value = "";
+          document.getElementById("linkError").textContent = "";
+          showLink(profile);
+        };
       } catch (err) {
-        // 失敗したら画面に理由を出す
         document.getElementById("status").textContent = "エラー：" + err.message;
         console.error(err);
       }
