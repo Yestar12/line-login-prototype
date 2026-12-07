@@ -1,54 +1,51 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>創成D シフト管理システム</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>創成D シフト管理システム</title>
+  <!-- STEP1: LIFF SDKの読み込み -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body>
-    <h1>創成D シフト管理システム</h1>
-    <p>LINEログイン試作版</p>
+  <h1>創成D シフト管理システム</h1>
+  <p>LINEログイン試作版</p>
+  <hr>
 
-    <hr>
+  <h2>LINEアカウント情報</h2>
+  <p id="status">読み込み中...</p>
+  <p>表示名：<span id="displayName"></span></p>
+  <p>LINEユーザーID：<span id="userId"></span></p>
 
-    <h2>LINEアカウント情報</h2>
-    <p id="status">LINEとの接続を確認しています...</p>
-    <p id="name"></p>
+  <script>
+    const LIFF_ID = "2012760638-xSHVKwAO";
 
-    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    async function main() {
+      try {
+        // STEP2: LIFFの初期化
+        await liff.init({ liffId: LIFF_ID });
 
-    <script>
-        const LIFF_ID = "2012760638-xSHVKwAO";
-
-        async function main() {
-            try {
-                await liff.init({
-                    liffId: LIFF_ID
-                });
-
-                if (!liff.isLoggedIn()) {
-                    liff.login();
-                    return;
-                }
-
-                const profile = await liff.getProfile();
-
-                document.getElementById("status").textContent =
-                    "LINEログインに成功しました！";
-
-                document.getElementById("name").textContent =
-                    "表示名：" + profile.displayName;
-
-            } catch (error) {
-                document.getElementById("status").textContent =
-                    "エラーが発生しました：" + error.message;
-
-                console.error(error);
-            }
+        // STEP3・4: 未ログインならログイン画面へ
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
         }
 
-        main();
-    </script>
+        // STEP5: プロフィール取得
+        const profile = await liff.getProfile();
+
+        // STEP6: 画面に表示
+        document.getElementById("status").textContent = "LINEログインに成功しました！";
+        document.getElementById("displayName").textContent = profile.displayName;
+        document.getElementById("userId").textContent = profile.userId;
+      } catch (err) {
+        // 失敗したら画面に理由を出す
+        document.getElementById("status").textContent = "エラー：" + err.message;
+        console.error(err);
+      }
+    }
+
+    main();
+  </script>
 </body>
 </html>
